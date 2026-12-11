@@ -11,6 +11,12 @@ let package = Package(
             name: "ThunderCloud",
             type: .dynamic,
             targets: ["ThunderCloud"]
+        ),
+        // Build-time macOS tool: thins a downloaded Storm bundle's images into
+        // an asset catalog. See "After installation" in the README.
+        .executable(
+            name: "AppThinner",
+            targets: ["AppThinner"]
         )
     ],
     dependencies: [
@@ -85,6 +91,12 @@ let package = Package(
                 .process("StormAssets.xcassets"),
                 .copy("Settings.bundle")
             ]
+        ),
+        // Foundation only, with no dependency on the UIKit targets, so it
+        // builds for the Mac running the build.
+        .executableTarget(
+            name: "AppThinner",
+            path: "Tools/AppThinner"
         ),
         .testTarget(
             name: "ThunderCloudTests",
