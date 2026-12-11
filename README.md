@@ -35,7 +35,7 @@ ThunderCloud brings in ThunderBasics, ThunderRequest, ThunderTable, ThunderColle
 
 ## After installation
 
-- Add the run script in [RunScript.txt](https://github.com/3sidedcube/ThunderCloud/blob/master/RunScript.txt) to your run scripts phase as its own step, downloading [AppThinner](https://github.com/3sidedcube/ThunderCloud/blob/master/ThunderCloud/AppThinner) into your project first.
+- Add the run script in [RunScript.txt](RunScript.txt) to your app target as its own Run Script phase, before Compile Sources. It downloads the Storm bundle and runs [AppThinner](#appthinner) over it. The script writes into your project folder, so turn off User Script Sandboxing for the target (`ENABLE_USER_SCRIPT_SANDBOXING = NO`).
 - Within the run script make sure to change the baseFolder parameter to the correct folder name for your project.
 - Add the following required fields to your Info.plist file:
 
@@ -54,6 +54,28 @@ These values will be provided to you when setting up your app in the CMS.
 Your project will then compile and run, and as long as you have content set up in the CMS will look all nice and pretty!
 
 Alternatively you can subclass your `AppDelegate` from `TSCAppDelegate` and we will take care of the rest.
+
+## AppThinner
+
+AppThinner moves the Storm bundle's images (`name_x1.png`, `name_x2.png`, `name_x3.png`) into a `Bundle.xcassets` asset catalog, so the App Store can thin them per device, and deletes the originals along with the Android-only `_x0.75` and `_x1.5` sizes. ThunderCloud looks for a bundle image in that catalog first and falls back to the raw bundle file, so an app still works without it, just larger.
+
+AppThinner ships as source in [Tools/AppThinner](Tools/AppThinner) and is compiled on the Mac running the build, so it runs natively on Apple silicon with no Rosetta. [RunScript.txt](RunScript.txt) builds it from Xcode's package checkout:
+
+```sh
+bash "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/ThunderCloud/Tools/build-appthinner.sh" "$PROJECT_DIR/AppThinner"
+"$PROJECT_DIR/AppThinner" -i "$PROJECT_DIR/$baseFolder/$bundleFolder/content" -o "$PROJECT_DIR/$baseFolder/Bundle.xcassets"
+```
+
+[`build-appthinner.sh`](Tools/build-appthinner.sh) compiles the single source file with `xcrun --sdk macosx swiftc`, clearing the iOS build settings Xcode exports to Run Script phases. It deliberately doesn't use `swift build`, which would resolve ThunderCloud's whole package graph and write a `.build` folder into Xcode's checkout. It only recompiles when the source changes, so it costs nothing on most builds. Add `AppThinner` to your `.gitignore`.
+
+If you build with `xcodebuild -clonedSourcePackagesDirPath <dir>`, the checkout is at `<dir>/checkouts/ThunderCloud` instead.
+
+The package also vends AppThinner as an executable product, which is handy when working on the tool itself:
+
+```sh
+swift build -c release --product AppThinner
+.build/release/AppThinner -i <bundle>/content -o <project>/Bundle.xcassets
+```
 
 # Code Examples
 
